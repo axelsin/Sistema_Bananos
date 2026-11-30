@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Cliente\NotificacionController;
+use App\Http\Controllers\Cliente\PedidoController as MisPedidosController;
 use App\Http\Controllers\Cocina\CocinaController;
 use App\Http\Controllers\Gestion\PedidoController as GestionPedidoController;
 use App\Http\Controllers\Pedido\EstadoPedidoController;
@@ -35,4 +37,24 @@ Route::middleware(['auth', 'activa'])->group(function (): void {
             Route::get('/{idPedido}', 'show')->where('idPedido', $id)->name('show');
             Route::post('/{idPedido}/cancelar', 'cancelar')->where('idPedido', $id)->name('cancelar');
         });
+
+    Route::middleware('rol:cliente')->name('cliente.')->group(function () use ($id): void {
+        Route::prefix('mis-pedidos')
+            ->name('pedidos.')
+            ->controller(MisPedidosController::class)
+            ->group(function () use ($id): void {
+                Route::get('/{idPedido}', 'show')->where('idPedido', $id)->name('show');
+                Route::get('/{idPedido}/estado', 'estado')->where('idPedido', $id)->name('estado');
+                Route::post('/{idPedido}/cancelar', 'cancelar')->where('idPedido', $id)->name('cancelar');
+            });
+
+        Route::prefix('notificaciones')
+            ->name('notificaciones.')
+            ->controller(NotificacionController::class)
+            ->group(function () use ($id): void {
+                Route::get('/', 'index')->name('index');
+                Route::get('/nuevas', 'nuevas')->name('nuevas');
+                Route::patch('/{idNotificacion}/leida', 'leida')->where('idNotificacion', $id)->name('leida');
+            });
+    });
 });
