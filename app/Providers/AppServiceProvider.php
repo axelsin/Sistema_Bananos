@@ -49,6 +49,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('registro', fn (Request $request): Limit => Limit::perMinute(10)
             ->by("ip:{$request->ip()}")
             ->response($this->avisoDeLimite('registro')));
+
+        // Rutas públicas de la carta (routes/publico.php), con un límite por IP para cada una.
+        RateLimiter::for('disponibilidad', fn (Request $request): Limit => Limit::perMinute(120)->by((string) $request->ip()));
+        RateLimiter::for('imagenes', fn (Request $request): Limit => Limit::perMinute(300)->by((string) $request->ip()));
     }
 
     /** Muestra el límite como un error del formulario, sin guardar las contraseñas. */
