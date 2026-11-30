@@ -43,6 +43,9 @@ trait ReglasDeUsuario
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['celular.regex' => 'El celular debe tener 9 dígitos y empezar con 9.'];
+        return [
+            'celular.regex' => 'El celular debe tener 9 dígitos y empezar con 9.',
+            'password.required_with' => 'Escribe la contraseña en los dos campos.',
+        ];
     }
 }
