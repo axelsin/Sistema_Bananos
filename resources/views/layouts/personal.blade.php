@@ -18,7 +18,6 @@
                 'gestion.pedidos.historial' => 'Historial',
                 'caja.pagos.index' => 'Pagos',
                 'cocina.index' => 'Cocina',
-                'reparto.index' => 'Entregas',
                 'admin.productos.index' => 'Productos',
                 'admin.categorias.index' => 'Categorías',
                 'admin.usuarios.index' => 'Usuarios',
