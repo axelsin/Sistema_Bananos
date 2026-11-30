@@ -113,6 +113,22 @@ class Pago extends Model
         return $pago?->estado->etiqueta() ?? 'Sin registrar';
     }
 
+    /** Caja solo confirma o rechaza un pago pendiente de un pedido que aún se puede pagar. */
+    public function sePuedeRevisar(Pedido $pedido): bool
+    {
+        return $this->estado === EstadoPago::Pendiente && $pedido->estado === EstadoPedido::PendientePago;
+    }
+
+    /**
+     * Un pago confirmado se reembolsa antes de preparar el pedido. Uno pendiente, solo si es
+     * de billetera: el dinero pudo llegar aunque el pedido no se pueda atender.
+     */
+    public function sePuedeReembolsar(Pedido $pedido): bool
+    {
+        return ($this->estado === EstadoPago::Verificado && $pedido->estado === EstadoPedido::Recibido)
+            || ($this->metodo === MetodoPago::BilleteraDigital && $this->sePuedeRevisar($pedido));
+    }
+
     /** Un pago en revisión con Yape o Plin no se cambia: el cliente quizá ya envió el dinero. */
     public function sePuedeCambiar(): bool
     {

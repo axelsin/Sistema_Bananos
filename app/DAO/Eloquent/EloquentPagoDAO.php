@@ -212,14 +212,10 @@ class EloquentPagoDAO extends EloquentDAO implements PagoDAO
             }
             $this->exigirIntento($pago, $intento);
 
-            $pagado = $pago->estado === EstadoPago::Verificado && $pedido->estado === EstadoPedido::Recibido;
-            $enRevision = $pago->estado === EstadoPago::Pendiente
-                && $pago->metodo === MetodoPago::BilleteraDigital
-                && $pedido->estado === EstadoPedido::PendientePago;
-
-            if (! $pagado && ! $enRevision) {
+            if (! $pago->sePuedeReembolsar($pedido)) {
                 throw new ReglaNegocioException('Este pago no se puede reembolsar en su estado actual.');
             }
+            $enRevision = $pago->estado === EstadoPago::Pendiente;
             if ($enRevision && blank($pago->referencia)) {
                 throw new ReglaNegocioException('El pago no tiene número de operación, así que no se puede comprobar el abono.');
             }
@@ -240,7 +236,7 @@ class EloquentPagoDAO extends EloquentDAO implements PagoDAO
             }
             $this->cambiarEstado($pago, EstadoPago::Reembolsado, $idActor, $referencia, $motivo);
 
-            if ($pagado) {
+            if (! $enRevision) {
                 $this->inventarios->devolverPorPedido($pedido->id_pedido, $idActor);
                 $this->comprobantes->anularPorPedido($pedido->id_pedido, $idActor, $motivo);
             }

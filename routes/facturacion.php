@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Caja\PagoController as CajaPagoController;
 use App\Http\Controllers\ComprobanteController;
 use App\Http\Controllers\PagoController;
 use Illuminate\Support\Facades\Route;
@@ -16,6 +17,18 @@ Route::middleware(['auth', 'activa', 'cache.headers:private;no_store'])
                 Route::get('/', [PagoController::class, 'mostrar'])->name('mostrar');
                 Route::post('/', [PagoController::class, 'registrar'])->name('registrar');
                 Route::get('/estado', [PagoController::class, 'estado'])->name('estado');
+            });
+
+        // RF-11: cobro y revisión de pagos. El DAO revisa la sede.
+        Route::middleware('rol:caja,administrador')
+            ->prefix('/caja')
+            ->name('caja.pagos.')
+            ->group(function (): void {
+                Route::get('/pagos', [CajaPagoController::class, 'index'])->name('index');
+                Route::get('/pagos/{idPago}', [CajaPagoController::class, 'mostrar'])->name('mostrar');
+                Route::post('/pedidos/{idPedido}/cobro', [CajaPagoController::class, 'registrar'])->name('registrar');
+                Route::post('/pagos/{idPago}/verificar', [CajaPagoController::class, 'verificar'])->name('verificar');
+                Route::post('/pagos/{idPago}/rechazar', [CajaPagoController::class, 'rechazar'])->name('rechazar');
             });
 
         // RF-12: comprobante (C08). El DAO revisa si el usuario puede verlo.
