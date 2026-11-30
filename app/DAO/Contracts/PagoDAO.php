@@ -35,7 +35,8 @@ interface PagoDAO
     public function tieneReferenciaRepetida(Pago $pago): bool;
 
     /**
-     * Productos del pedido sin stock suficiente en su sede. No bloquea filas.
+     * Productos del pedido sin stock suficiente en su sede. No bloquea filas ni toma en
+     * cuenta si algo se desactivó después de crear el pedido.
      *
      * @return list<array{id_producto: int, nombre: string, solicitado: int, disponible: int, motivo: string}>
      */

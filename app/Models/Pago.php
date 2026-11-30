@@ -76,17 +76,27 @@ class Pago extends Model
     }
 
     /**
-     * Explica el resultado de InventarioDAO::consultarFaltantes().
+     * Desactivar un producto, una categoría o una sede solo afecta a los pedidos nuevos. Un
+     * pedido ya creado se puede pagar si hay stock, y se revisa otra vez al confirmar el pago.
      *
-     * @param  list<array{nombre: string, solicitado: int, disponible: int, motivo: string}>  $faltantes
+     * @param  list<array{id_producto: int, nombre: string, solicitado: int, disponible: int, motivo: string}>  $faltantes
+     * @return list<array{id_producto: int, nombre: string, solicitado: int, disponible: int, motivo: string}>
      */
+    public static function soloSinStock(array $faltantes): array
+    {
+        return array_values(array_filter(
+            $faltantes,
+            fn (array $faltante) => $faltante['motivo'] === 'stock_insuficiente',
+        ));
+    }
+
+    /** @param  list<array{nombre: string, solicitado: int, disponible: int}>  $faltantes */
     public static function describirFaltantes(array $faltantes): string
     {
-        return implode(', ', array_unique(array_map(fn (array $faltante) => match ($faltante['motivo']) {
-            'sede_inactiva' => 'la sede no está atendiendo',
-            'producto_no_disponible' => "{$faltante['nombre']} ya no está disponible",
-            default => "{$faltante['nombre']} está agotado (se necesitan {$faltante['solicitado']} y quedan {$faltante['disponible']})",
-        }, $faltantes)));
+        return implode(', ', array_map(
+            fn (array $faltante) => "no alcanza el stock de {$faltante['nombre']} (se necesitan {$faltante['solicitado']} y quedan {$faltante['disponible']})",
+            $faltantes,
+        ));
     }
 
     /** Null si es un método antiguo que ya no se acepta. */

@@ -6,6 +6,7 @@ use App\DAO\Contracts\ComprobanteDAO;
 use App\DAO\Contracts\PagoDAO;
 use App\Enums\Billetera;
 use App\Enums\EstadoPago;
+use App\Enums\EstadoPedido;
 use App\Enums\MedioPago;
 use App\Enums\MetodoPago;
 use App\Enums\RolUsuario;
@@ -149,6 +150,50 @@ class ReglasPagoTest extends TestCase
         $this->assertFalse($puede(RolUsuario::Caja, ['id_sede' => 4]));
         $this->assertFalse($puede(RolUsuario::Cocina));
         $this->assertTrue($puede(RolUsuario::Administrador));
+    }
+
+    public function test_solo_la_falta_de_stock_detiene_un_cobro(): void
+    {
+        $faltante = fn (string $motivo, int $disponible) => [
+            'id_producto' => 1, 'nombre' => 'Jugo', 'solicitado' => 2, 'disponible' => $disponible, 'motivo' => $motivo,
+        ];
+        $desactivados = [$faltante('sede_inactiva', 0), $faltante('producto_no_disponible', 0)];
+        $sinStock = $faltante('stock_insuficiente', 1);
+
+        $this->assertSame([], Pago::soloSinStock([]));
+        $this->assertSame([], Pago::soloSinStock($desactivados));
+        $this->assertSame([$sinStock], Pago::soloSinStock([...$desactivados, $sinStock]));
+        $this->assertSame(
+            'no alcanza el stock de Jugo (se necesitan 2 y quedan 1)',
+            Pago::describirFaltantes([$sinStock]),
+        );
+    }
+
+    public function test_se_revisa_y_reembolsa_solo_en_los_estados_permitidos(): void
+    {
+        $permitidos = function (string $regla, MetodoPago $metodo): array {
+            $lista = [];
+            foreach (EstadoPago::cases() as $estado) {
+                foreach (EstadoPedido::cases() as $estadoPedido) {
+                    $pago = (new Pago)->forceFill(['estado' => $estado, 'metodo' => $metodo]);
+                    if ($pago->{$regla}((new Pedido)->forceFill(['estado' => $estadoPedido]))) {
+                        $lista[] = "{$estado->value}/{$estadoPedido->value}";
+                    }
+                }
+            }
+
+            return $lista;
+        };
+
+        foreach ([MetodoPago::Efectivo, MetodoPago::Tarjeta, MetodoPago::BilleteraDigital] as $metodo) {
+            $this->assertSame(['pendiente/pendiente_pago'], $permitidos('sePuedeRevisar', $metodo));
+        }
+        $this->assertSame(['verificado/recibido'], $permitidos('sePuedeReembolsar', MetodoPago::Efectivo));
+        $this->assertSame(['verificado/recibido'], $permitidos('sePuedeReembolsar', MetodoPago::Tarjeta));
+        $this->assertSame(
+            ['pendiente/pendiente_pago', 'verificado/recibido'],
+            $permitidos('sePuedeReembolsar', MetodoPago::BilleteraDigital),
+        );
     }
 
     public function test_un_pago_de_billetera_en_revision_no_se_cambia(): void

@@ -109,7 +109,9 @@ class EloquentPagoDAO extends EloquentDAO implements PagoDAO
             ->map(fn ($lineas) => (int) $lineas->sum('cantidad'))
             ->all();
 
-        return $cantidades === [] ? [] : $this->inventarios->consultarFaltantes($pedido->id_sede, $cantidades);
+        return $cantidades === []
+            ? []
+            : Pago::soloSinStock($this->inventarios->consultarFaltantes($pedido->id_sede, $cantidades));
     }
 
     public function registrar(int $idPedido, int $idUsuario, #[SensitiveParameter] array $datos): Pago

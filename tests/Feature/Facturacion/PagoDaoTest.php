@@ -106,11 +106,24 @@ class PagoDaoTest extends DatabaseTestCase
         $pedido = $this->pedido(11);
         $efectivo = ['medio' => 'efectivo', 'tipo_comprobante' => 'boleta'];
 
-        $this->assertRegla('agotado', fn () => $this->dao()->registrar($pedido->id_pedido, $this->cliente->id_usuario, $efectivo));
-        $this->assertRegla('agotado', fn () => $this->dao()->registrarCobro($pedido->id_pedido, 0, $efectivo, $this->cajero));
+        $this->assertRegla('no alcanza el stock', fn () => $this->dao()->registrar($pedido->id_pedido, $this->cliente->id_usuario, $efectivo));
+        $this->assertRegla('no alcanza el stock', fn () => $this->dao()->registrarCobro($pedido->id_pedido, 0, $efectivo, $this->cajero));
         $this->assertSame(0, Pago::count());
 
         $this->assertSame(EstadoPago::Pendiente, $this->registrar($pedido)->estado);
+    }
+
+    public function test_un_pedido_ya_creado_se_paga_aunque_luego_se_desactive_algo(): void
+    {
+        $pedido = $this->pedido(2);
+        $this->producto->update(['disponible' => false]);
+        $this->sede->update(['activa' => false]);
+
+        $this->assertSame([], $this->dao()->consultarFaltantes($pedido));
+        $pago = $this->registrar($pedido, ['medio' => 'efectivo']);
+        $this->dao()->confirmar($pago->id_pago, 1, null, $this->cajero);
+
+        $this->assertSame(8, $this->stock());
     }
 
     public function test_el_stock_se_revisa_sumando_las_lineas_del_mismo_producto(): void

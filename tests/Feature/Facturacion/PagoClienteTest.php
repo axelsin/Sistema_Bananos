@@ -65,7 +65,7 @@ class PagoClienteTest extends TestCase
         ]]);
 
         $this->entrar()->get(self::RUTA)
-            ->assertSeeInOrder(['No pagues todavía', 'Jugo surtido está agotado', '<form', 'value="yape"'], false);
+            ->assertSeeInOrder(['No pagues todavía', 'no alcanza el stock de Jugo surtido', '<form', 'value="yape"'], false);
     }
 
     public function test_una_billetera_en_revision_no_muestra_el_formulario(): void
