@@ -8,10 +8,13 @@ use App\Models\Producto;
 use App\Models\Sede;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 class EloquentProductoDAO extends EloquentDAO implements ProductoDAO
 {
+    private const POR_PAGINA = 20;
+
     public function buscar(int $idProducto): ?Producto
     {
         return Producto::with('categoria')->find($idProducto);
@@ -23,6 +26,29 @@ class EloquentProductoDAO extends EloquentDAO implements ProductoDAO
             ->when($idCategoria !== null, fn ($consulta) => $consulta->where('id_categoria', $idCategoria))
             ->orderBy('nombre')
             ->get();
+    }
+
+    public function paginar(
+        ?string $buscar = null,
+        ?int $idCategoria = null,
+        ?bool $disponible = null,
+        ?array $ids = null,
+        int $pagina = 1,
+    ): LengthAwarePaginator {
+        return Producto::with('categoria')
+            ->join('categoria', 'categoria.id_categoria', '=', 'producto.id_categoria')
+            ->select('producto.*')
+            // Se escapan % y _ para buscarlos como texto.
+            ->when($buscar !== null, fn (Builder $consulta) => $consulta
+                ->whereLike('producto.nombre', '%'.addcslashes($buscar, '\\%_').'%'))
+            ->when($idCategoria !== null, fn (Builder $consulta) => $consulta->where('producto.id_categoria', $idCategoria))
+            ->when($disponible !== null, fn (Builder $consulta) => $consulta->where('producto.disponible', $disponible))
+            ->when($ids !== null, fn (Builder $consulta) => $consulta->whereKey($ids))
+            ->orderBy('categoria.orden')
+            ->orderBy('categoria.nombre')
+            ->orderBy('producto.nombre')
+            ->orderBy('producto.id_producto')
+            ->paginate(self::POR_PAGINA, page: $pagina);
     }
 
     public function menuPorSede(int $idSede): Collection
