@@ -2,6 +2,7 @@
 
 namespace App\DAO\Contracts;
 
+use App\Exceptions\Inventario\NombreDuplicadoException;
 use App\Models\Categoria;
 use App\Models\Producto;
 use Illuminate\Database\Eloquent\Collection;
@@ -48,9 +49,29 @@ interface ProductoDAO
      */
     public function buscarImagen(int $idProducto): ?array;
 
-    /** @param  array<string, mixed>  $datos */
-    public function crear(array $datos): Producto;
+    /**
+     * Guarda en una sola transacción el producto, su imagen y sus filas de inventario con stock 0.
+     *
+     * @param  array<string, mixed>  $datos
+     * @param  array{contenido:string,mime:string}|null  $imagen
+     *
+     * @throws NombreDuplicadoException
+     */
+    public function crear(array $datos, int $idActor, ?array $imagen = null): Producto;
 
-    /** @param  array<string, mixed>  $datos */
-    public function actualizar(int $idProducto, array $datos): Producto;
+    /**
+     * No cambia el stock. Si hay una imagen nueva, reemplaza la anterior y se ignora $quitarImagen.
+     *
+     * @param  array<string, mixed>  $datos
+     * @param  array{contenido:string,mime:string}|null  $imagen
+     *
+     * @throws NombreDuplicadoException
+     */
+    public function actualizar(
+        int $idProducto,
+        array $datos,
+        int $idActor,
+        ?array $imagen = null,
+        bool $quitarImagen = false,
+    ): Producto;
 }

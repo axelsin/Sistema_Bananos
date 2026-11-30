@@ -6,6 +6,10 @@
     <div @if ($sede) data-estado-url="{{ route('admin.inventario.estado', ['sede' => $sede->id_sede]) }}" @endif>
         <h1>Productos e inventario</h1>
 
+        <div class="acciones">
+            <a class="boton" href="{{ route('admin.productos.create') }}">Nuevo producto</a>
+        </div>
+
         <form method="GET" action="{{ route('admin.productos.index') }}" class="tarjeta">
             <div class="rejilla">
                 <div class="campo">
@@ -83,7 +87,11 @@
                                 $estado = \App\Support\EstadoStock::desde($stock, $minimo);
                             @endphp
                             <tr data-fila-producto="{{ $producto->id_producto }}">
-                                <th scope="row">{{ $producto->nombre }}</th>
+                                <th scope="row">
+                                    <img src="{{ $producto->imagen_url ? url($producto->imagen_url) : asset('img/producto-sin-imagen.svg') }}"
+                                         alt="" width="64" height="48" loading="lazy"><br>
+                                    {{ $producto->nombre }}
+                                </th>
                                 <td>{{ $producto->categoria->nombre }}{{ $producto->categoria->activa ? '' : ' (inactiva)' }}</td>
                                 <td class="numero">S/ {{ $producto->precio }}</td>
                                 <td>{{ $producto->disponible ? 'Disponible' : 'No disponible' }}</td>
@@ -94,6 +102,12 @@
                                 @endif
                                 <td>
                                     <a href="{{ route('admin.productos.edit', array_filter(['idProducto' => $producto->id_producto, 'sede' => $sede?->id_sede])) }}">Editar<span class="solo-lectores"> {{ $producto->nombre }}</span></a>
+                                    <form method="POST" action="{{ route('admin.productos.disponibilidad', ['idProducto' => $producto->id_producto]) }}" class="acciones">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="disponible" value="{{ $producto->disponible ? '0' : '1' }}">
+                                        <button class="boton boton-secundario" type="submit">{{ $producto->disponible ? 'Quitar de la carta' : 'Mostrar en la carta' }}<span class="solo-lectores">: {{ $producto->nombre }}</span></button>
+                                    </form>
                                 </td>
                             </tr>
                         @endforeach
