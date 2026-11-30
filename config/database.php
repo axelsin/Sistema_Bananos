@@ -17,7 +17,7 @@ return [
     |
     */
 
-    'default' => env('DB_CONNECTION', 'sqlite'),
+    'default' => env('DB_CONNECTION', 'pgsql'),
 
     /*
     |--------------------------------------------------------------------------
@@ -95,8 +95,12 @@ return [
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
-            'search_path' => 'public',
-            'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Primero las tablas del sistema y luego las del framework.
+            'search_path' => 'bananos,laravel',
+            // Debe coincidir con app.timezone: Eloquent guarda las fechas sin zona horaria.
+            'timezone' => 'America/Lima',
+            'sslmode' => env('DB_SSLMODE', 'require'),
+            'sslrootcert' => env('DB_SSLROOTCERT'),
         ],
 
         'sqlsrv' => [
@@ -128,7 +132,7 @@ return [
     */
 
     'migrations' => [
-        'table' => 'migrations',
+        'table' => 'laravel.migrations',
         'update_date_on_publish' => true,
     ],
 
