@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Inventario;
 
+use App\DAO\Contracts\CategoriaDAO;
 use App\DAO\Contracts\ProductoDAO;
 use App\Enums\RolUsuario;
 use App\Exceptions\Inventario\NombreDuplicadoException;
@@ -95,6 +96,30 @@ class CatalogoTest extends DatabaseTestCase
         $this->assertSame([], $ids(disponible: false));
         $this->assertSame([$normal->id_producto], $ids(buscar: 'jugo', ids: [$normal->id_producto]));
         $this->assertSame([], $ids(ids: []));
+    }
+
+    public function test_las_categorias_se_ordenan_y_no_repiten_el_nombre(): void
+    {
+        $categorias = $this->app->make(CategoriaDAO::class);
+        $segunda = $categorias->crear(['nombre' => 'Jugos', 'orden' => 2], $this->idActor);
+        $primera = $categorias->crear(['nombre' => 'Combos', 'orden' => 1], $this->idActor);
+        $this->productos->crear(
+            ['id_categoria' => $segunda->id_categoria, 'nombre' => 'Jugo', 'precio' => '8.00'],
+            $this->idActor,
+        );
+
+        $this->assertSame(
+            [$primera->id_categoria => 0, $segunda->id_categoria => 1],
+            $categorias->listarConProductos()->pluck('productos_count', 'id_categoria')->all(),
+        );
+
+        // Desactivarla no cambia sus productos.
+        $categorias->actualizar($segunda->id_categoria, ['activa' => false], $this->idActor);
+        $this->assertTrue(Producto::firstOrFail()->disponible);
+        $this->assertSame(['Jugos'], $categorias->listarConProductos('JUG', false)->pluck('nombre')->all());
+
+        $this->expectException(NombreDuplicadoException::class);
+        $categorias->actualizar($primera->id_categoria, ['nombre' => 'JUGOS'], $this->idActor);
     }
 
     /** @return array<string, mixed> datos de un producto en una categoría nueva */

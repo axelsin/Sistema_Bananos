@@ -2,6 +2,7 @@
 
 namespace App\DAO\Contracts;
 
+use App\Exceptions\Inventario\NombreDuplicadoException;
 use App\Models\Categoria;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -12,9 +13,24 @@ interface CategoriaDAO
     /** @return Collection<int, Categoria> */
     public function listar(bool $soloActivas = false): Collection;
 
-    /** @param  array<string, mixed>  $datos */
-    public function crear(array $datos): Categoria;
+    /**
+     * Todas las categorías, también las inactivas. Cada una trae productos_count.
+     *
+     * @return Collection<int, Categoria>
+     */
+    public function listarConProductos(?string $buscar = null, ?bool $activa = null): Collection;
 
-    /** @param  array<string, mixed>  $datos */
-    public function actualizar(int $idCategoria, array $datos): Categoria;
+    /**
+     * @param  array<string, mixed>  $datos
+     *
+     * @throws NombreDuplicadoException
+     */
+    public function crear(array $datos, int $idActor): Categoria;
+
+    /**
+     * @param  array<string, mixed>  $datos
+     *
+     * @throws NombreDuplicadoException
+     */
+    public function actualizar(int $idCategoria, array $datos, int $idActor): Categoria;
 }

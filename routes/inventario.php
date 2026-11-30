@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\CategoriaController;
 use App\Http\Controllers\Admin\InventarioController;
 use App\Http\Controllers\Admin\ProductoController;
 use Illuminate\Support\Facades\Route;
@@ -7,7 +8,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', 'activa', 'rol:administrador'])
     ->prefix('admin')
     ->name('admin.')
-    ->where(['idProducto' => '[0-9]{1,9}', 'idSede' => '[0-9]{1,9}'])
+    ->where(['idCategoria' => '[0-9]{1,9}', 'idProducto' => '[0-9]{1,9}', 'idSede' => '[0-9]{1,9}'])
     ->group(function () {
         Route::get('/productos', [ProductoController::class, 'index'])->name('productos.index');
         Route::get('/productos/crear', [ProductoController::class, 'create'])->name('productos.create');
@@ -16,6 +17,14 @@ Route::middleware(['auth', 'activa', 'rol:administrador'])
         Route::put('/productos/{idProducto}', [ProductoController::class, 'update'])->name('productos.update');
         Route::patch('/productos/{idProducto}/disponibilidad', [ProductoController::class, 'cambiarDisponibilidad'])
             ->name('productos.disponibilidad');
+
+        Route::get('/categorias', [CategoriaController::class, 'index'])->name('categorias.index');
+        Route::get('/categorias/crear', [CategoriaController::class, 'create'])->name('categorias.create');
+        Route::post('/categorias', [CategoriaController::class, 'store'])->name('categorias.store');
+        Route::get('/categorias/{idCategoria}/editar', [CategoriaController::class, 'edit'])->name('categorias.edit');
+        Route::put('/categorias/{idCategoria}', [CategoriaController::class, 'update'])->name('categorias.update');
+        Route::patch('/categorias/{idCategoria}/estado', [CategoriaController::class, 'cambiarEstado'])
+            ->name('categorias.estado');
 
         Route::get('/inventario/estado', [InventarioController::class, 'estado'])->name('inventario.estado');
         Route::post('/inventario/{idSede}/{idProducto}/movimientos', [InventarioController::class, 'registrarMovimiento'])
