@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -39,6 +41,18 @@ class Producto extends Model
             'permite_adiciones' => 'boolean',
             'fecha_actualizacion' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * Productos que se muestran en la carta. La sede y el stock se revisan aparte.
+     *
+     * @param  Builder<self>  $consulta
+     */
+    #[Scope]
+    protected function visibleEnMenu(Builder $consulta): void
+    {
+        $consulta->where('producto.disponible', true)
+            ->whereHas('categoria', fn (Builder $categoria) => $categoria->where('categoria.activa', true));
     }
 
     /** @return BelongsTo<Categoria, $this> */
