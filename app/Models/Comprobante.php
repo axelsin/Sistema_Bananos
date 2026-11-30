@@ -61,6 +61,34 @@ class Comprobante extends Model
         return self::aDecimal(array_sum(array_map(self::aCentavos(...), $montos)));
     }
 
+    /** Lo ven el dueño del pedido y quien puede atender su pago. */
+    public static function puedeVerlo(Usuario $usuario, Pedido $pedido): bool
+    {
+        return $usuario->id_usuario === $pedido->id_usuario || Pago::puedeAtenderlo($usuario, $pedido);
+    }
+
+    public function titulo(): string
+    {
+        return $this->tipo === TipoComprobante::Factura ? 'FACTURA DEMO' : 'BOLETA DEMO';
+    }
+
+    /** Por ejemplo, DB01-00000012. */
+    public function codigo(): string
+    {
+        return sprintf('%s-%08d', $this->serie, $this->numero);
+    }
+
+    /** No incluye nombres, DNI ni RUC. */
+    public function textoQr(): string
+    {
+        return implode("\n", [
+            self::AVISO,
+            $this->codigo(),
+            $this->fecha_emision->timezone('America/Lima')->format('d/m/Y'),
+            "Total: S/ {$this->total}",
+        ]);
+    }
+
     /** @return BelongsTo<Pedido, $this> */
     public function pedido(): BelongsTo
     {

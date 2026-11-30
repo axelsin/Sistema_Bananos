@@ -4,11 +4,14 @@ namespace App\Models;
 
 use App\Enums\Billetera;
 use App\Enums\EstadoPago;
+use App\Enums\MedioPago;
 use App\Enums\MetodoPago;
+use App\Enums\RolUsuario;
 use App\Enums\TipoComprobante;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 /**
  * Pago de un pedido. Si se rechaza, se corrige en la misma fila y aumenta "intento".
@@ -16,6 +19,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Pago extends Model
 {
+    public const MENSAJE_REFERENCIA = 'El número de operación debe tener de 4 a 20 letras, números o guiones, y menos de 13 dígitos. Nunca escribas el número de una tarjeta.';
+
     protected $table = 'pago';
 
     protected $primaryKey = 'id_pago';
@@ -45,6 +50,46 @@ class Pago extends Model
             'fecha_verificacion' => 'immutable_datetime',
             'fecha_reembolso' => 'immutable_datetime',
         ];
+    }
+
+    /** Caja atiende los pagos de su sede; el administrador, los de todas. */
+    public static function puedeAtenderlo(Usuario $usuario, Pedido $pedido): bool
+    {
+        return match ($usuario->rol) {
+            RolUsuario::Administrador => true,
+            RolUsuario::Caja => $usuario->id_sede !== null && $usuario->id_sede === $pedido->id_sede,
+            default => false,
+        };
+    }
+
+    public static function normalizarReferencia(string $referencia): string
+    {
+        return Str::upper(preg_replace('/\s+/', '', $referencia));
+    }
+
+    /** Con 13 dígitos o más podría ser el número de una tarjeta, aunque lleve guiones. */
+    public static function referenciaValida(string $referencia): bool
+    {
+        return preg_match('/\A[A-Z0-9-]{4,20}\z/', $referencia) === 1
+            && preg_match_all('/[0-9]/', $referencia) < 13;
+    }
+
+    /** Null si es un método antiguo que ya no se acepta. */
+    public function medio(): ?MedioPago
+    {
+        return MedioPago::desde($this->metodo, $this->billetera);
+    }
+
+    public function etiquetaMedio(): string
+    {
+        return $this->medio()?->etiqueta() ?? $this->metodo->etiqueta();
+    }
+
+    /** Un pago en revisión con Yape o Plin no se cambia: el cliente quizá ya envió el dinero. */
+    public function sePuedeCambiar(): bool
+    {
+        return $this->estado === EstadoPago::Rechazado
+            || ($this->estado === EstadoPago::Pendiente && $this->metodo !== MetodoPago::BilleteraDigital);
     }
 
     /** @return BelongsTo<Pedido, $this> */
