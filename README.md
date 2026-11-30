@@ -89,7 +89,7 @@ php artisan bananos:crear-administrador correo@ejemplo.com
 php artisan serve
 ```
 
-Abre <http://127.0.0.1:8000>. Necesita la base de datos migrada, porque las sesiones se guardan en ella. Si varias pantallas abiertas se vuelven lentas, usa Laravel Herd o Laragon: en Windows, `artisan serve` atiende una solicitud a la vez.
+Abre <http://127.0.0.1:8000>. Necesita la base de datos migrada. Con `DB_PERSISTENT=true` en `.env`, las páginas cargan más rápido en tu PC. Si varias pantallas abiertas se vuelven lentas, usa Laravel Herd o Laragon: en Windows, `artisan serve` atiende una solicitud a la vez.
 
 ## Pruebas
 

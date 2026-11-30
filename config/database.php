@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Str;
 use Pdo\Mysql;
+use Pdo\Pgsql;
 
 return [
 
@@ -101,6 +102,13 @@ return [
             'timezone' => 'America/Lima',
             'sslmode' => env('DB_SSLMODE', 'require'),
             'sslrootcert' => env('DB_SSLROOTCERT'),
+            'options' => extension_loaded('pdo_pgsql') ? [
+                // Cada consulta hace un viaje a Supabase en lugar de tres (preparar, ejecutar y cerrar).
+                // Los parámetros se siguen enviando aparte del SQL. PHP 8.4 cambió el nombre de la opción.
+                (PHP_VERSION_ID >= 80400 ? Pgsql::ATTR_DISABLE_PREPARES : PDO::PGSQL_ATTR_DISABLE_PREPARES) => true,
+                // Reutiliza la conexión entre solicitudes. Cada proceso de PHP mantiene abierta una.
+                PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', false),
+            ] : [],
         ],
 
         'sqlsrv' => [
