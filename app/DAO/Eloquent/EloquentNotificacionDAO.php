@@ -6,6 +6,7 @@ use App\DAO\Contracts\NotificacionDAO;
 use App\Enums\CanalNotificacion;
 use App\Models\Notificacion;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 
 class EloquentNotificacionDAO extends EloquentDAO implements NotificacionDAO
@@ -18,6 +19,20 @@ class EloquentNotificacionDAO extends EloquentDAO implements NotificacionDAO
         return Notificacion::where('id_usuario', $idUsuario)
             ->orderByDesc('id_notificacion')
             ->paginate($porPagina);
+    }
+
+    public function contarNoLeidas(int $idUsuario): int
+    {
+        return Notificacion::where('id_usuario', $idUsuario)->where('leida', false)->count();
+    }
+
+    public function listarNoLeidas(int $idUsuario, int $limite = 10): Collection
+    {
+        return Notificacion::where('id_usuario', $idUsuario)
+            ->where('leida', false)
+            ->orderByDesc('id_notificacion')
+            ->limit($limite)
+            ->get();
     }
 
     public function marcarLeida(int $idNotificacion, int $idUsuario): bool
