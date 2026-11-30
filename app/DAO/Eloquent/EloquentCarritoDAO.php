@@ -44,6 +44,14 @@ class EloquentCarritoDAO extends EloquentDAO implements CarritoDAO
             ->first();
     }
 
+    public function buscarActivoConSede(int $idUsuario): ?Carrito
+    {
+        return Carrito::with('sede')
+            ->where('id_usuario', $idUsuario)
+            ->where('activo', true)
+            ->first();
+    }
+
     public function resumir(Carrito $carrito): ResumenCarrito
     {
         // Sin productos o sin una sede activa no hay stock que revisar.

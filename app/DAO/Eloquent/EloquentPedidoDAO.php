@@ -4,6 +4,7 @@ namespace App\DAO\Eloquent;
 
 use App\DAO\Contracts\PedidoDAO;
 use App\DAO\DTO\RangoFechas;
+use App\DAO\Eloquent\Concerns\CargaUsuarios;
 use App\Enums\EstadoPago;
 use App\Enums\EstadoPedido;
 use App\Enums\RolUsuario;
@@ -21,17 +22,30 @@ use Illuminate\Support\Str;
 
 class EloquentPedidoDAO extends EloquentDAO implements PedidoDAO
 {
+    use CargaUsuarios;
+
     /** Tamaño de pedido.motivo_cancelacion. */
     private const MAXIMO_MOTIVO = 200;
 
     public function buscar(int $idPedido): ?Pedido
     {
-        return $this->conDetalle(['cocinero', 'repartidor', 'historial.usuario'])->find($idPedido);
+        $pedido = $this->conDetalle()->find($idPedido);
+
+        if ($pedido !== null) {
+            $this->cargarUsuarios([
+                [$pedido, 'usuario', 'id_usuario'],
+                [$pedido, 'cocinero', 'id_cocinero'],
+                [$pedido, 'repartidor', 'id_repartidor'],
+                ...$pedido->historial->map(fn ($cambio) => [$cambio, 'usuario', 'id_usuario'])->all(),
+            ]);
+        }
+
+        return $pedido;
     }
 
     public function buscarDeUsuario(int $idPedido, int $idUsuario): ?Pedido
     {
-        return $this->conDetalle()->where('id_usuario', $idUsuario)->find($idPedido);
+        return $this->conDetalle()->with('usuario')->where('id_usuario', $idUsuario)->find($idPedido);
     }
 
     public function buscarEstadoDeUsuario(int $idPedido, int $idUsuario): ?Pedido
@@ -219,17 +233,11 @@ class EloquentPedidoDAO extends EloquentDAO implements PedidoDAO
         });
     }
 
-    /**
-     * Todas las relaciones van en un solo with(): otra llamada con "historial.usuario"
-     * quitaría el orden de "historial".
-     *
-     * @param  list<string>  $otras
-     * @return Builder<Pedido>
-     */
-    private function conDetalle(array $otras = []): Builder
+    /** @return Builder<Pedido> */
+    private function conDetalle(): Builder
     {
         return Pedido::with([
-            'usuario', 'sede', 'detalles.producto', 'detalles.adiciones', 'pago', 'comprobante', ...$otras,
+            'sede', 'detalles.producto', 'detalles.adiciones', 'pago', 'comprobante',
             'detalles' => fn ($detalles) => $detalles->orderBy('id_detalle'),
             'historial' => fn ($historial) => $historial->orderBy('id_historial'),
         ]);

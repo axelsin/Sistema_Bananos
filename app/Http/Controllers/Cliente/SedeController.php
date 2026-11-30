@@ -22,7 +22,7 @@ class SedeController extends Controller
     {
         return view('cliente.sedes.index', [
             'sedes' => $this->sedes->listar(soloActivas: true),
-            'idSedeActual' => $this->carritos->buscarActivo($request->user()->id_usuario)?->id_sede,
+            'idSedeActual' => $this->carritos->buscarActivoConSede($request->user()->id_usuario)?->id_sede,
         ]);
     }
 

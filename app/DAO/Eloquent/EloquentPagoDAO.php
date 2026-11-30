@@ -7,6 +7,7 @@ use App\DAO\Contracts\InventarioDAO;
 use App\DAO\Contracts\NotificacionDAO;
 use App\DAO\Contracts\PagoDAO;
 use App\DAO\Contracts\PedidoDAO;
+use App\DAO\Eloquent\Concerns\CargaUsuarios;
 use App\Enums\EstadoPago;
 use App\Enums\EstadoPedido;
 use App\Enums\MedioPago;
@@ -32,6 +33,8 @@ use SensitiveParameter;
 
 class EloquentPagoDAO extends EloquentDAO implements PagoDAO
 {
+    use CargaUsuarios;
+
     public function __construct(
         private readonly PedidoDAO $pedidos,
         private readonly InventarioDAO $inventarios,
@@ -52,12 +55,21 @@ class EloquentPagoDAO extends EloquentDAO implements PagoDAO
     public function buscarParaCaja(int $idPago, Usuario $actor): ?Pago
     {
         $pago = Pago::with([
-            'verificador', 'pedido.usuario', 'pedido.sede', 'pedido.comprobante',
-            'pedido.detalles.producto', 'pedido.detalles.adiciones',
-            'historial' => fn ($historial) => $historial->with('usuario')->orderBy('id_historial_pago'),
+            'pedido.sede', 'pedido.comprobante', 'pedido.detalles.producto', 'pedido.detalles.adiciones',
+            'historial' => fn ($historial) => $historial->orderBy('id_historial_pago'),
         ])->find($idPago);
 
-        return $pago !== null && Pago::puedeAtenderlo($actor, $pago->pedido) ? $pago : null;
+        if ($pago === null || ! Pago::puedeAtenderlo($actor, $pago->pedido)) {
+            return null;
+        }
+
+        $this->cargarUsuarios([
+            [$pago, 'verificador', 'id_verificador'],
+            [$pago->pedido, 'usuario', 'id_usuario'],
+            ...$pago->historial->map(fn ($cambio) => [$cambio, 'usuario', 'id_usuario'])->all(),
+        ]);
+
+        return $pago;
     }
 
     public function listarParaCaja(Usuario $actor, array $filtros = [], int $porPagina = 20): LengthAwarePaginator

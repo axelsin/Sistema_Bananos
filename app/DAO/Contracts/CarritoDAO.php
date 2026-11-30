@@ -12,6 +12,9 @@ interface CarritoDAO
     /** Incluye la sede, los productos y las adiciones. */
     public function buscarActivo(int $idUsuario): ?Carrito;
 
+    /** Carrito activo solo con su sede, para las pantallas que no muestran sus productos. */
+    public function buscarActivoConSede(int $idUsuario): ?Carrito;
+
     /**
      * Precios actuales y problemas del carrito, sin bloquear nada.
      * El carrito debe venir con su sede, sus productos y sus adiciones.

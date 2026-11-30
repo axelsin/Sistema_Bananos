@@ -67,7 +67,8 @@ class PantallasTest extends TestCase
         $inactiva = $this->sedeEnMemoria(activa: false);
 
         foreach ([null, $this->carritoEnMemoria(null), $this->carritoEnMemoria($inactiva)] as $carrito) {
-            $this->carritos->shouldReceive('buscarActivo')->times(4)->andReturn($carrito);
+            $this->carritos->shouldReceive('buscarActivoConSede')->times(2)->andReturn($carrito);
+            $this->carritos->shouldReceive('buscarActivo')->times(2)->andReturn($carrito);
             foreach (['/menu', '/menu/5', '/carrito', '/checkout'] as $uri) {
                 $this->get($uri)->assertRedirect(route('cliente.sedes.index'));
             }
@@ -241,7 +242,7 @@ class PantallasTest extends TestCase
         $carrito = $this->carritoEnMemoria($this->sedeEnMemoria(), [
             $this->lineaEnMemoria(8, $this->productoEnMemoria(), 2, [$this->adicionEnMemoria(1, '1.50')]),
         ]);
-        $this->carritos->shouldReceive('buscarActivo')->with(1)->andReturn($carrito);
+        $this->carritos->shouldReceive('buscarActivo', 'buscarActivoConSede')->with(1)->andReturn($carrito);
 
         return $carrito;
     }

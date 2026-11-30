@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Database\ConectorPostgres;
 use App\Support\BaseDePruebas;
 use Closure;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -17,7 +18,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->bind('db.connector.pgsql', ConectorPostgres::class);
     }
 
     public function boot(): void

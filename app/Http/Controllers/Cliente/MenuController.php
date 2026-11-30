@@ -27,7 +27,7 @@ class MenuController extends Controller
 
     public function index(FiltrarMenuRequest $request): View|RedirectResponse
     {
-        $carrito = $this->carritos->buscarActivo($request->user()->id_usuario);
+        $carrito = $this->carritos->buscarActivoConSede($request->user()->id_usuario);
         if (! $this->tieneSede($carrito)) {
             return $this->pedirSede($carrito);
         }
@@ -47,7 +47,7 @@ class MenuController extends Controller
 
     public function show(Request $request, int $idProducto): View|RedirectResponse
     {
-        $carrito = $this->carritos->buscarActivo($request->user()->id_usuario);
+        $carrito = $this->carritos->buscarActivoConSede($request->user()->id_usuario);
         if (! $this->tieneSede($carrito)) {
             return $this->pedirSede($carrito);
         }

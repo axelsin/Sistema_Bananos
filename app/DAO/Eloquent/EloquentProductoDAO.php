@@ -59,11 +59,8 @@ class EloquentProductoDAO extends EloquentDAO implements ProductoDAO
 
     public function menuPorSede(int $idSede): Collection
     {
-        if (! $this->sedeActiva($idSede)) {
-            return new Collection;
-        }
-
         return Categoria::query()
+            ->whereExists($this->sedeActiva($idSede))
             ->whereHas('productos', fn (Builder $productos) => $productos->visibleEnMenu())
             ->with(['productos' => fn ($productos) => $productos
                 ->visibleEnMenu()
@@ -77,11 +74,8 @@ class EloquentProductoDAO extends EloquentDAO implements ProductoDAO
 
     public function buscarParaMenu(int $idProducto, int $idSede): ?Producto
     {
-        if (! $this->sedeActiva($idSede)) {
-            return null;
-        }
-
         return Producto::with('categoria')
+            ->whereExists($this->sedeActiva($idSede))
             ->visibleEnMenu()
             ->withExists($this->disponibleEnSede($idSede))
             ->find($idProducto);
@@ -175,9 +169,14 @@ class EloquentProductoDAO extends EloquentDAO implements ProductoDAO
         return route('productos.imagen', ['idProducto' => $idProducto, 'v' => $hash], false);
     }
 
-    private function sedeActiva(int $idSede): bool
+    /**
+     * Va dentro de la consulta de la carta para no hacer otra.
+     *
+     * @return Builder<Sede>
+     */
+    private function sedeActiva(int $idSede): Builder
     {
-        return Sede::whereKey($idSede)->where('activa', true)->exists();
+        return Sede::whereKey($idSede)->where('activa', true);
     }
 
     /** Solo indica si queda stock; la carta no muestra la cantidad exacta. */
