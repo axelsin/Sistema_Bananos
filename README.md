@@ -6,7 +6,7 @@ Sistema web de pedidos, facturación e inventario para la juguería Bananos. Cub
 - **Arquitectura:** MVC con DAO
 - **Decisiones y reglas:** [docs/plan-implementacion.md](docs/plan-implementacion.md)
 
-> **El Supabase del equipo ya tiene las migraciones 000000 a 000500 y los datos iniciales en el esquema `bananos`.** Antes de ejecutar ahí una migración nueva, como `000600`, avisen al equipo y hagan una copia de seguridad. No vuelvan a ejecutar los seeders ni modifiquen las migraciones que ya se aplicaron.
+> **El Supabase del equipo ya tiene las migraciones 000000 a 000700, y el sistema usa el esquema `public`.** Las tablas que había antes están en `respaldo_public`. **Todos deben descargar la última versión de `desarrollo`**: las anteriores buscan las tablas en `bananos` y ya no funcionan. Antes de ejecutar ahí una migración nueva, avisen al equipo y hagan una copia de seguridad. No vuelvan a ejecutar los seeders ni cambien las migraciones que ya se aplicaron.
 
 ## Arquitectura
 
@@ -65,7 +65,7 @@ DB_SSLMODE=require
 
 - No uses el **Transaction pooler** (puerto 6543).
 - No subas `.env` a Git ni compartas la contraseña por chat.
-- No expongas los esquemas `bananos` y `laravel` en la Data API. El sistema no la usa.
+- El sistema no usa la Data API. No expongas los esquemas `laravel` ni `respaldo_public`.
 
 ### Base de datos
 
@@ -78,7 +78,7 @@ php artisan db:seed
 php artisan bananos:crear-administrador correo@ejemplo.com
 ```
 
-- Las tablas del sistema van en el esquema `bananos` y las de Laravel, en `laravel`. La migración no cambia el esquema `public`.
+- Las tablas del sistema quedan en `public`, y las de Laravel, en `laravel`. Las primeras migraciones crean las tablas en `bananos` y la `000700` las pasa a `public`. Si ya había objetos con el mismo nombre, quedan en `respaldo_public`.
 - Las migraciones solo avanzan. `migrate:fresh` y otros comandos que borran datos están bloqueados fuera de la base de pruebas local.
 - Con `APP_ENV=local`, `db:seed` crea **datos de ejemplo**, incluidos sedes, tarifas de envío, adiciones y stock. Reemplázalos por los reales antes de usar el sistema.
 - El último comando crea el primer administrador y pide su contraseña sin mostrarla. Las demás cuentas del personal se crean en **Usuarios**.
@@ -119,9 +119,9 @@ En PowerShell: `$env:BANANOS_EXIGIR_BD = '1'; php artisan test; Remove-Item Env:
 
 ## Seguridad en Supabase
 
-- El sistema no usa la Data API. Si nadie más la usa, desactívenla en **Integrations > Data API**. Si tiene que seguir activa, no expongan `bananos` ni `laravel`.
-- **`public`:** [database/sql/seguridad_public.sql](database/sql/seguridad_public.sql) activa RLS y quita los permisos de `anon` y `authenticated`. No forma parte de las migraciones. Antes de ejecutarlo, confirmen que nadie usa esas tablas desde la API.
-- **`bananos` y `laravel`:** la API no puede entrar. La migración `000600` agrega RLS como segunda protección. Las tablas nuevas también deben activarlo.
+- El sistema no usa la Data API. Si nadie más la usa, desactívenla en **Integrations > Data API**.
+- **`public` y `laravel`:** todas las tablas tienen RLS y los roles de la API (`anon` y `authenticated`) no tienen permisos. Las migraciones que creen tablas también deben activar RLS.
+- **`respaldo_public`:** la API no puede entrar. Guarda las tablas anteriores y el sistema no las usa. [database/sql/seguridad_public.sql](database/sql/seguridad_public.sql) se ejecutó en esas tablas antes de moverlas.
 - No usen la clave `service_role` ni las claves secretas en el navegador, y no las suban a Git. Esas claves se saltan RLS.
 
 ## Antes de publicar

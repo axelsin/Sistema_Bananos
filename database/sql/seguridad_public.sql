@@ -1,7 +1,9 @@
 -- =====================================================================
 --  Cierra el acceso de la Data API de Supabase al esquema public.
 --
---  No forma parte de las migraciones: el sistema usa el esquema bananos.
+--  No forma parte de las migraciones. Se ejecutó en Supabase antes de la
+--  000700, que movió estas tablas a respaldo_public. Ahora el sistema está
+--  en public y las migraciones 000600 y 000700 lo protegen.
 --  No borra ni cambia datos, y se puede ejecutar más de una vez.
 --  Ejecutarlo con el usuario postgres y dentro de una transacción.
 --

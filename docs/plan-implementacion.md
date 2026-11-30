@@ -24,7 +24,7 @@ Laravel 13, PHP 8.4 y Blade, con MVC + DAO. Supabase se usa solo como PostgreSQL
 
 ## 2. Base de datos
 
-El esquema `bananos` contiene las tablas del sistema, y el esquema `laravel`, las del framework (migraciones, sesiones y caché). Ninguno debe estar expuesto en la Data API de Supabase.
+El esquema `public` contiene las tablas del sistema, y el esquema `laravel`, las del framework (migraciones, sesiones y caché). Las primeras migraciones crean las tablas en `bananos` y la `000700` las pasa a `public`. Todas tienen RLS, y los roles de la Data API de Supabase no tienen permisos sobre ellas.
 
 1. `bananos:preparar-esquemas` crea los dos esquemas si no existen. Se ejecuta antes de `migrate`.
 2. La migración base carga `database/sql/bananos_base.sql`: el script del equipo sin `DROP SCHEMA`, `CREATE SCHEMA`, `SET search_path` ni los datos iniciales. Si encuentra una instalación parcial, se detiene sin cambiar nada.
@@ -63,8 +63,8 @@ Las migraciones solo avanzan: `down()` lanza un error para no borrar datos. Los 
 - `fecha_recibido` usa `clock_timestamp()` y define el orden de la cocina.
 - El precio de una línea es `cantidad * (precio_unitario + precio_adiciones)`, con los precios leídos en el servidor.
 - Los triggers escriben el historial de estados y las notificaciones de cambio de estado; PHP no los duplica. El usuario que hace el cambio se toma de `bananos.id_usuario`, una variable que solo dura la transacción.
-- Todas las funciones fijan `search_path = bananos, pg_temp`.
-- Al crear un pedido, antes del commit se ejecuta `SET CONSTRAINTS bananos.trg_detalle_recalcular IMMEDIATE` y se recarga el modelo. Sin esto, el total seguiría en 0 hasta el commit.
+- Todas las funciones fijan `search_path = public, pg_temp`.
+- Al crear un pedido, antes del commit se ejecuta `SET CONSTRAINTS public.trg_detalle_recalcular IMMEDIATE` y se recarga el modelo. Sin esto, el total seguiría en 0 hasta el commit.
 
 ## 3. Procesos
 
