@@ -17,7 +17,6 @@ use App\Models\Categoria;
 use App\Models\DetalleCarrito;
 use App\Models\Pedido;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\Route;
 use Mockery\MockInterface;
 use Tests\Support\CreaUsuariosEnMemoria;
 use Tests\TestCase;
@@ -25,6 +24,7 @@ use Tests\TestCase;
 /** RF-02 a RF-04 con DAO simulados: no usa la base de datos. */
 class PantallasTest extends TestCase
 {
+    use CompletaRutas;
     use CreaCarritoEnMemoria;
     use CreaUsuariosEnMemoria;
 
@@ -41,14 +41,7 @@ class PantallasTest extends TestCase
         parent::setUp();
 
         $this->carritos = $this->mock(CarritoDAO::class);
-
-        // Rutas de otros módulos que quizá todavía no están.
-        foreach (['login' => '/login', 'pagos.mostrar' => '/prueba-pago/{idPedido}', 'cliente.pedidos.show' => '/prueba-pedido/{idPedido}'] as $nombre => $uri) {
-            if (! Route::has($nombre)) {
-                Route::middleware('web')->get($uri, fn () => $nombre)->name($nombre);
-            }
-        }
-        Route::getRoutes()->refreshNameLookups();
+        $this->completarRutas();
     }
 
     public function test_solo_entran_los_clientes(): void
@@ -106,7 +99,10 @@ class PantallasTest extends TestCase
 
         $this->get('/menu?id_sede=99')->assertOk()
             ->assertSee('id="categoria-1"', false)->assertSee('id="categoria-2"', false)
-            ->assertSee('js/disponibilidad-menu.js');
+            ->assertSee('js/disponibilidad-menu.js')
+            ->assertSee('data-disponibilidad-url="'.route('sedes.disponibilidad', ['idSede' => 3]).'"', false)
+            ->assertSee('data-producto-id="5"', false)
+            ->assertSee('href="'.route('cliente.menu.show', ['idProducto' => 5]).'"', false);
         $this->get('/menu?categoria=2')->assertOk()
             ->assertDontSee('id="categoria-1"', false)->assertSee('id="categoria-2"', false);
         $this->get('/menu?categoria=abc')->assertRedirect(route('cliente.menu.index'));
@@ -253,7 +249,9 @@ class PantallasTest extends TestCase
     private function categoria(int $id, string $nombre): Categoria
     {
         $categoria = (new Categoria)->forceFill(['id_categoria' => $id, 'nombre' => $nombre]);
-        $categoria->setRelation('productos', new Collection);
+        $categoria->setRelation('productos', new Collection([
+            $this->productoEnMemoria(['id_producto' => $id + 4, 'imagen_url' => null]),
+        ]));
 
         return $categoria;
     }
