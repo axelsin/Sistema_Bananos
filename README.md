@@ -36,7 +36,7 @@ Los controladores no consultan los modelos: usan las interfaces DAO. Cada interf
 
 ## Instalación
 
-Necesitas Composer y PHP con las extensiones `curl`, `fileinfo`, `gd`, `intl`, `mbstring`, `openssl`, `pdo_pgsql` y `zip`. No hace falta Node.js.
+Necesitas Composer y PHP con las extensiones `curl`, `fileinfo`, `gd`, `intl`, `mbstring`, `openssl`, `pdo_pgsql` y `zip`. Node.js solo hace falta para el servidor local rápido.
 
 ```sh
 git clone -b desarrollo https://github.com/axelsin/Sistema_Bananos.git
@@ -85,11 +85,17 @@ php artisan bananos:crear-administrador correo@ejemplo.com
 
 ### Iniciar el sistema
 
-```sh
-php artisan serve
+En Windows, abre `iniciar.cmd` con doble clic y espera a que diga **Listo**. No cierres esa ventana mientras uses el sistema. Luego abre <http://127.0.0.1:8000>. Necesita Node.js 18 o superior y la base de datos migrada. Si PHP no está en el PATH ni en `%USERPROFILE%\dev-tools\php-8.4`, indica su ruta:
+
+```powershell
+node herramientas/servidor.mjs --php="C:uta\php.exe"
 ```
 
-Abre <http://127.0.0.1:8000>. Necesita la base de datos migrada. Con `DB_PERSISTENT=true` en `.env`, las páginas cargan más rápido en tu PC. Si varias pantallas abiertas se vuelven lentas, usa Laravel Herd o Laragon: en Windows, `artisan serve` atiende una solicitud a la vez.
+- Inicia 4 procesos de PHP con OPcache, así que una pantalla que se actualiza sola no frena a las demás. Usa los puertos 8000 a 8004 y solo acepta conexiones de esa PC.
+- Pon `DB_PERSISTENT=true` en el `.env` de tu PC para que cada proceso mantenga abierta su conexión. Si varios compañeros lo usan a la vez, pueden llegar al límite de conexiones de Supabase. En ese caso, usen `--procesos=2`.
+- **Es solo para desarrollo y demostraciones, no para publicar el sistema.**
+
+Sin Node.js también funciona `php artisan serve`, pero en Windows atiende una solicitud a la vez y es más lento.
 
 ## Pruebas
 
