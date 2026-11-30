@@ -6,7 +6,7 @@ Sistema web de pedidos, facturación e inventario para la juguería Bananos. Cub
 - **Arquitectura:** MVC con DAO
 - **Decisiones y reglas:** [docs/plan-implementacion.md](docs/plan-implementacion.md)
 
-> **No ejecuten todavía las migraciones ni los seeders en el Supabase del equipo.** Primero hay que elegir dónde instalar el sistema y confirmar las opciones de azúcar y leche, porque PostgreSQL no permite quitar valores de un enum. El SQL todavía no se ha probado en PostgreSQL.
+> **El Supabase del equipo ya tiene las migraciones 000000 a 000500 y los datos iniciales en el esquema `bananos`.** Antes de ejecutar ahí una migración nueva, como `000600`, avisen al equipo y hagan una copia de seguridad. No vuelvan a ejecutar los seeders ni modifiquen las migraciones que ya se aplicaron.
 
 ## Arquitectura
 
@@ -116,6 +116,13 @@ En PowerShell: `$env:BANANOS_EXIGIR_BD = '1'; php artisan test; Remove-Item Env:
 - **OE-02 de inventario (parcial):** se controla el stock de productos, no el de insumos.
 - **Tiempo real:** las pantallas consultan los cambios cada pocos segundos, sin websockets.
 - **Delivery:** solo se paga con Yape o Plin. Efectivo y tarjeta se aceptan solo en el local.
+
+## Seguridad en Supabase
+
+- El sistema no usa la Data API. Si nadie más la usa, desactívenla en **Integrations > Data API**. Si tiene que seguir activa, no expongan `bananos` ni `laravel`.
+- **`public`:** [database/sql/seguridad_public.sql](database/sql/seguridad_public.sql) activa RLS y quita los permisos de `anon` y `authenticated`. No forma parte de las migraciones. Antes de ejecutarlo, confirmen que nadie usa esas tablas desde la API.
+- **`bananos` y `laravel`:** la API no puede entrar. La migración `000600` agrega RLS como segunda protección. Las tablas nuevas también deben activarlo.
+- No usen la clave `service_role` ni las claves secretas en el navegador, y no las suban a Git. Esas claves se saltan RLS.
 
 ## Antes de publicar
 
