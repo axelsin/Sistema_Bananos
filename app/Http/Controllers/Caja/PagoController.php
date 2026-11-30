@@ -47,6 +47,7 @@ class PagoController extends Controller
             'puedeCobrar' => $pedido->estado === EstadoPedido::PendientePago
                 && $pago->sePuedeCambiar()
                 && MedioPago::Efectivo->sirvePara($pedido->tipo_entrega),
+            'puedeReembolsar' => $usuario->rol === RolUsuario::Administrador && $pago->sePuedeReembolsar($pedido),
             'referenciaRepetida' => $this->pagos->tieneReferenciaRepetida($pago),
         ]);
     }

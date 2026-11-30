@@ -107,6 +107,8 @@
         </section>
     @endif
 
+    @includeWhen($puedeReembolsar, 'caja.pagos._reembolso')
+
     <section class="tarjeta" aria-labelledby="titulo-historial">
         <h2 id="titulo-historial">Historial</h2>
         @if ($pago->historial->isEmpty())

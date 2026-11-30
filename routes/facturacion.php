@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ReembolsoController;
 use App\Http\Controllers\Caja\PagoController as CajaPagoController;
 use App\Http\Controllers\ComprobanteController;
 use App\Http\Controllers\PagoController;
@@ -30,6 +31,10 @@ Route::middleware(['auth', 'activa', 'cache.headers:private;no_store'])
                 Route::post('/pagos/{idPago}/verificar', [CajaPagoController::class, 'verificar'])->name('verificar');
                 Route::post('/pagos/{idPago}/rechazar', [CajaPagoController::class, 'rechazar'])->name('rechazar');
             });
+
+        Route::post('/admin/pagos/{idPago}/reembolsar', [ReembolsoController::class, 'store'])
+            ->middleware('rol:administrador')
+            ->name('admin.pagos.reembolsar');
 
         // RF-12: comprobante (C08). El DAO revisa si el usuario puede verlo.
         Route::middleware('rol:cliente,caja,administrador')
