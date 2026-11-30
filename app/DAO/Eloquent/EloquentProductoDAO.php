@@ -91,7 +91,7 @@ class EloquentProductoDAO extends EloquentDAO implements ProductoDAO
     {
         // Se lee en base64 porque PDO puede dañar los datos binarios.
         $imagen = DB::selectOne(
-            "SELECT encode(contenido, 'base64') AS contenido, mime, hash FROM bananos.producto_imagen WHERE id_producto = ?",
+            "SELECT encode(contenido, 'base64') AS contenido, mime, hash FROM public.producto_imagen WHERE id_producto = ?",
             [$idProducto],
         );
 
@@ -134,7 +134,7 @@ class EloquentProductoDAO extends EloquentDAO implements ProductoDAO
             if ($imagen !== null) {
                 $producto->imagen_url = $this->guardarImagen($idProducto, $imagen);
             } elseif ($quitarImagen) {
-                DB::delete('DELETE FROM bananos.producto_imagen WHERE id_producto = ?', [$idProducto]);
+                DB::delete('DELETE FROM public.producto_imagen WHERE id_producto = ?', [$idProducto]);
                 $producto->imagen_url = null;
             }
 
@@ -165,7 +165,7 @@ class EloquentProductoDAO extends EloquentDAO implements ProductoDAO
 
         // Se envía en base64 porque PDO puede dañar los datos binarios.
         DB::insert(
-            "INSERT INTO bananos.producto_imagen (id_producto, contenido, mime, hash)
+            "INSERT INTO public.producto_imagen (id_producto, contenido, mime, hash)
              VALUES (?, decode(?, 'base64'), ?, ?)
              ON CONFLICT (id_producto) DO UPDATE
              SET contenido = EXCLUDED.contenido, mime = EXCLUDED.mime, hash = EXCLUDED.hash",

@@ -97,7 +97,7 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             // Primero las tablas del sistema y luego las del framework.
-            'search_path' => 'bananos,laravel',
+            'search_path' => 'public,laravel',
             // Debe coincidir con app.timezone: Eloquent guarda las fechas sin zona horaria.
             'timezone' => 'America/Lima',
             'sslmode' => env('DB_SSLMODE', 'require'),

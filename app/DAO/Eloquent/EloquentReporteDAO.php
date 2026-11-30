@@ -28,14 +28,14 @@ class EloquentReporteDAO extends EloquentDAO implements ReporteDAO
         movimientos AS (
             SELECT pg.id_pedido, pg.metodo, pg.billetera, pg.monto,
                    FALSE AS es_reembolso, pg.fecha_verificacion AS fecha
-              FROM bananos.pago pg
+              FROM public.pago pg
               CROSS JOIN filtro f
              WHERE pg.estado IN ('verificado', 'reembolsado')
                AND pg.fecha_verificacion >= f.inicio AND pg.fecha_verificacion < f.fin
             UNION ALL
             SELECT pg.id_pedido, pg.metodo, pg.billetera, pg.monto,
                    TRUE, pg.fecha_reembolso
-              FROM bananos.pago pg
+              FROM public.pago pg
               CROSS JOIN filtro f
              WHERE pg.estado = 'reembolsado'
                AND pg.fecha_reembolso >= f.inicio AND pg.fecha_reembolso < f.fin
@@ -45,7 +45,7 @@ class EloquentReporteDAO extends EloquentDAO implements ReporteDAO
                    (m.fecha AT TIME ZONE 'America/Lima')::date AS dia,
                    p.id_sede, p.costo_envio
               FROM movimientos m
-              JOIN bananos.pedido p ON p.id_pedido = m.id_pedido
+              JOIN public.pedido p ON p.id_pedido = m.id_pedido
               CROSS JOIN filtro f
              WHERE f.id_sede IS NULL OR p.id_sede = f.id_sede
         ),
@@ -53,7 +53,7 @@ class EloquentReporteDAO extends EloquentDAO implements ReporteDAO
             SELECT b.dia, b.id_sede, b.metodo, b.billetera, b.es_reembolso,
                    FALSE AS es_envio, d.id_producto, d.subtotal AS importe
               FROM base b
-              JOIN bananos.detalle_pedido d ON d.id_pedido = b.id_pedido
+              JOIN public.detalle_pedido d ON d.id_pedido = b.id_pedido
             UNION ALL
             SELECT b.dia, b.id_sede, b.metodo, b.billetera, b.es_reembolso,
                    TRUE, NULL, b.costo_envio
@@ -78,12 +78,12 @@ class EloquentReporteDAO extends EloquentDAO implements ReporteDAO
                r.metodo::text AS metodo, r.billetera::text AS billetera,
                COALESCE(s.nombre, pr.nombre)::text AS nombre, r.cobrado, r.reembolsado
           FROM resumen r
-          LEFT JOIN bananos.sede s      ON s.id_sede = r.id_sede
-          LEFT JOIN bananos.producto pr ON pr.id_producto = r.id_producto
+          LEFT JOIN public.sede s      ON s.id_sede = r.id_sede
+          LEFT JOIN public.producto pr ON pr.id_producto = r.id_producto
         UNION ALL
         -- Sedes sin movimientos: las activas o, si hay filtro, solo la elegida
         SELECT 'sede', NULL, NULL, NULL, s.nombre::text, 0.00, 0.00
-          FROM bananos.sede s
+          FROM public.sede s
           CROSS JOIN filtro f
          WHERE (s.id_sede = f.id_sede OR (f.id_sede IS NULL AND s.activa))
            AND NOT EXISTS (SELECT 1 FROM resumen r WHERE r.nivel = 'sede' AND r.id_sede = s.id_sede)

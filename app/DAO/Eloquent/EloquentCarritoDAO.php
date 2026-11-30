@@ -177,8 +177,8 @@ class EloquentCarritoDAO extends EloquentDAO implements CarritoDAO
             }
 
             // Calcula el total antes del commit (ver la sección 2 del plan).
-            DB::statement('SET CONSTRAINTS bananos.trg_detalle_recalcular IMMEDIATE');
-            DB::statement('SET CONSTRAINTS bananos.trg_detalle_recalcular DEFERRED');
+            DB::statement('SET CONSTRAINTS public.trg_detalle_recalcular IMMEDIATE');
+            DB::statement('SET CONSTRAINTS public.trg_detalle_recalcular DEFERRED');
 
             $pedido->refresh();
             if ($pedido->total === '0.00') {

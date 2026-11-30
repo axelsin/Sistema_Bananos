@@ -48,8 +48,12 @@ final class EsquemaBase
         ];
     }
 
-    /** @return Objetos Objetos que ya existen en el esquema "bananos". */
-    public static function actual(Connection $db): array
+    /**
+     * La migración base revisa bananos. Después de la 000700, el sistema está en public.
+     *
+     * @return Objetos Objetos que ya existen en el esquema.
+     */
+    public static function actual(Connection $db, string $esquema = 'bananos'): array
     {
         $tablas = [];
         foreach ($db->select(<<<'SQL'
@@ -57,10 +61,10 @@ final class EsquemaBase
               FROM pg_catalog.pg_class c
               JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
               JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
-             WHERE n.nspname = 'bananos' AND c.relkind IN ('r', 'p')
+             WHERE n.nspname = ? AND c.relkind IN ('r', 'p')
                AND a.attnum > 0 AND NOT a.attisdropped
              ORDER BY c.relname, a.attnum
-            SQL) as $fila) {
+            SQL, [$esquema]) as $fila) {
             $tablas[$fila->tabla][] = $fila->columna;
         }
 
@@ -70,28 +74,28 @@ final class EsquemaBase
               FROM pg_catalog.pg_enum e
               JOIN pg_catalog.pg_type t ON t.oid = e.enumtypid
               JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
-             WHERE n.nspname = 'bananos'
+             WHERE n.nspname = ?
              ORDER BY t.typname, e.enumsortorder
-            SQL) as $fila) {
+            SQL, [$esquema]) as $fila) {
             $enums[$fila->tipo][] = $fila->valor;
         }
 
-        $lista = fn (string $sql): array => array_column($db->select($sql), 'nombre');
+        $lista = fn (string $sql): array => array_column($db->select($sql, [$esquema]), 'nombre');
 
         return [
             'tablas' => $tablas,
             'enums' => $enums,
-            'vistas' => $lista("SELECT viewname AS nombre FROM pg_catalog.pg_views WHERE schemaname = 'bananos'"),
+            'vistas' => $lista('SELECT viewname AS nombre FROM pg_catalog.pg_views WHERE schemaname = ?'),
             'funciones' => $lista(<<<'SQL'
                 SELECT p.proname AS nombre FROM pg_catalog.pg_proc p
                   JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
-                 WHERE n.nspname = 'bananos'
+                 WHERE n.nspname = ?
                 SQL),
             'triggers' => $lista(<<<'SQL'
                 SELECT t.tgname AS nombre FROM pg_catalog.pg_trigger t
                   JOIN pg_catalog.pg_class c ON c.oid = t.tgrelid
                   JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-                 WHERE n.nspname = 'bananos' AND NOT t.tgisinternal
+                 WHERE n.nspname = ? AND NOT t.tgisinternal
                 SQL),
         ];
     }
