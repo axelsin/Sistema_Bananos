@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Cliente\CarritoController;
+use App\Http\Controllers\Cliente\CheckoutController;
 use App\Http\Controllers\Cliente\MenuController;
 use App\Http\Controllers\Cliente\SedeController;
 use Illuminate\Support\Facades\Route;
@@ -23,4 +24,8 @@ Route::middleware(['auth', 'activa', 'rol:cliente'])->name('cliente.')->group(fu
     Route::delete('/carrito/items/{idDetalle}', [CarritoController::class, 'destroy'])
         ->where('idDetalle', '[0-9]{1,9}')
         ->name('carrito.items.destroy');
+
+    // RF-04: confirmación del pedido
+    Route::get('/checkout', [CheckoutController::class, 'create'])->name('checkout.create');
+    Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
 });
