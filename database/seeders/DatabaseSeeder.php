@@ -14,5 +14,10 @@ class DatabaseSeeder extends Seeder
             CatalogoSeeder::class,
             SerieComprobanteSeeder::class,
         ]);
+
+        // El stock es de ejemplo: en producción, el administrador registra el real.
+        if (! app()->isProduction()) {
+            $this->call(InventarioSeeder::class);
+        }
     }
 }
