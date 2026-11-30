@@ -8,6 +8,7 @@ use App\Models\Producto;
 use App\Models\Sede;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class EloquentProductoDAO extends EloquentDAO implements ProductoDAO
 {
@@ -52,6 +53,21 @@ class EloquentProductoDAO extends EloquentDAO implements ProductoDAO
             ->visibleEnMenu()
             ->withExists($this->disponibleEnSede($idSede))
             ->find($idProducto);
+    }
+
+    public function buscarImagen(int $idProducto): ?array
+    {
+        // Se lee en base64 porque PDO puede dañar los datos binarios.
+        $imagen = DB::selectOne(
+            "SELECT encode(contenido, 'base64') AS contenido, mime, hash FROM bananos.producto_imagen WHERE id_producto = ?",
+            [$idProducto],
+        );
+
+        return $imagen === null ? null : [
+            'contenido' => base64_decode($imagen->contenido),
+            'mime' => $imagen->mime,
+            'hash' => $imagen->hash,
+        ];
     }
 
     public function crear(array $datos): Producto
