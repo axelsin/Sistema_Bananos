@@ -16,7 +16,7 @@
         @endforeach
     </nav>
 
-    <div id="menu" @if (Route::has('sedes.disponibilidad')) data-disponibilidad-url="{{ route('sedes.disponibilidad', ['idSede' => $sede->id_sede]) }}" @endif>
+    <div id="menu" data-sedes-url="{{ route('cliente.sedes.index') }}" @if (Route::has('sedes.disponibilidad')) data-disponibilidad-url="{{ route('sedes.disponibilidad', ['idSede' => $sede->id_sede]) }}" @endif>
         @forelse ($visibles as $categoria)
             <section aria-labelledby="categoria-{{ $categoria->id_categoria }}">
                 <h2 id="categoria-{{ $categoria->id_categoria }}">{{ $categoria->nombre }}</h2>
