@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Cliente\CarritoController;
 use App\Http\Controllers\Cliente\MenuController;
 use App\Http\Controllers\Cliente\SedeController;
 use Illuminate\Support\Facades\Route;
@@ -12,4 +13,14 @@ Route::middleware(['auth', 'activa', 'rol:cliente'])->name('cliente.')->group(fu
     Route::get('/menu/{idProducto}', [MenuController::class, 'show'])
         ->where('idProducto', '[0-9]{1,9}')
         ->name('menu.show');
+
+    // RF-03: carrito
+    Route::get('/carrito', [CarritoController::class, 'index'])->name('carrito.index');
+    Route::post('/carrito/items', [CarritoController::class, 'store'])->name('carrito.items.store');
+    Route::put('/carrito/items/{idDetalle}', [CarritoController::class, 'update'])
+        ->where('idDetalle', '[0-9]{1,9}')
+        ->name('carrito.items.update');
+    Route::delete('/carrito/items/{idDetalle}', [CarritoController::class, 'destroy'])
+        ->where('idDetalle', '[0-9]{1,9}')
+        ->name('carrito.items.destroy');
 });
