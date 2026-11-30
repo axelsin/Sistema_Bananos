@@ -19,6 +19,7 @@
         @yield('contenido')
     </main>
 
+    <script src="{{ asset('js/navegacion.js') }}"></script>
     <script src="{{ asset('js/sondeo.js') }}"></script>
     @stack('scripts')
 </body>
