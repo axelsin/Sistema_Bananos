@@ -109,7 +109,7 @@ class EloquentPagoDAO extends EloquentDAO implements PagoDAO
             ->map(fn ($lineas) => (int) $lineas->sum('cantidad'))
             ->all();
 
-        return $this->inventarios->consultarFaltantes($pedido->id_sede, $cantidades);
+        return $cantidades === [] ? [] : $this->inventarios->consultarFaltantes($pedido->id_sede, $cantidades);
     }
 
     public function registrar(int $idPedido, int $idUsuario, #[SensitiveParameter] array $datos): Pago
@@ -172,8 +172,8 @@ class EloquentPagoDAO extends EloquentDAO implements PagoDAO
             });
         } catch (StockInsuficienteException $error) {
             throw new ReglaNegocioException(
-                'No se confirmó el pago porque falta stock: '.$this->describirFaltantes($error->faltantes).
-                '. El pago sigue pendiente: repón el stock e inténtalo de nuevo, o pide al administrador que registre la devolución.'
+                'No se confirmó el pago. '.$error->getMessage().' El pago sigue pendiente: repón el stock e inténtalo de nuevo, '.
+                'o pide al administrador que revise si corresponde una devolución.'
             );
         }
     }
@@ -232,6 +232,8 @@ class EloquentPagoDAO extends EloquentDAO implements PagoDAO
                 ? null
                 : $this->exigirReferencia($datos['referencia'] ?? null);
 
+            // El trigger no escribe esta fecha al pasar de pendiente a reembolsado. Se guarda en el
+            // mismo UPDATE: sin ella, el reporte restaría el reembolso sin contar antes el cobro.
             if ($enRevision) {
                 $pago->id_verificador = $idActor;
                 $pago->fecha_verificacion = now();
@@ -287,7 +289,7 @@ class EloquentPagoDAO extends EloquentDAO implements PagoDAO
 
         // Un pago con Yape o Plin siempre se registra, porque el cliente quizá ya envió el dinero.
         if (! $medio->esBilletera() && ($faltantes = $this->consultarFaltantes($pedido)) !== []) {
-            throw new ReglaNegocioException('No se puede registrar el pago porque falta stock: '.$this->describirFaltantes($faltantes).'.');
+            throw new ReglaNegocioException('No se puede registrar el pago: '.Pago::describirFaltantes($faltantes).'.');
         }
 
         $pago ??= new Pago;
@@ -397,15 +399,6 @@ class EloquentPagoDAO extends EloquentDAO implements PagoDAO
         }
 
         return $referencia;
-    }
-
-    /** @param  list<array{nombre: string, solicitado: int, disponible: int}>  $faltantes */
-    private function describirFaltantes(array $faltantes): string
-    {
-        return implode(', ', array_map(
-            fn (array $falta) => "{$falta['nombre']} (pedido: {$falta['solicitado']}, disponible: {$falta['disponible']})",
-            $faltantes,
-        ));
     }
 
     /**

@@ -74,6 +74,20 @@ class Pago extends Model
             && preg_match_all('/[0-9]/', $referencia) < 13;
     }
 
+    /**
+     * Explica el resultado de InventarioDAO::consultarFaltantes().
+     *
+     * @param  list<array{nombre: string, solicitado: int, disponible: int, motivo: string}>  $faltantes
+     */
+    public static function describirFaltantes(array $faltantes): string
+    {
+        return implode(', ', array_unique(array_map(fn (array $faltante) => match ($faltante['motivo']) {
+            'sede_inactiva' => 'la sede no está atendiendo',
+            'producto_no_disponible' => "{$faltante['nombre']} ya no está disponible",
+            default => "{$faltante['nombre']} está agotado (se necesitan {$faltante['solicitado']} y quedan {$faltante['disponible']})",
+        }, $faltantes)));
+    }
+
     /** Null si es un método antiguo que ya no se acepta. */
     public function medio(): ?MedioPago
     {
