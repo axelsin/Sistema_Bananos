@@ -95,8 +95,8 @@ class RecaudacionTest extends DatabaseTestCase
         $this->cobrar($pedido, '2026-11-10 10:00');
 
         // Solo en esta prueba: el trigger no permite quitar la sede. Se deshace al terminar.
-        DB::statement('ALTER TABLE bananos.pedido DISABLE TRIGGER trg_pedido_sede');
-        DB::update('UPDATE bananos.pedido SET id_sede = NULL WHERE id_pedido = ?', [$pedido->id_pedido]);
+        DB::statement('ALTER TABLE public.pedido DISABLE TRIGGER trg_pedido_sede');
+        DB::update('UPDATE public.pedido SET id_sede = NULL WHERE id_pedido = ?', [$pedido->id_pedido]);
 
         $reporte = $this->consultar('2026-11-10');
         $this->assertSame(['Centro' => 0, 'Sin sede' => 800], array_column($reporte->sedes, 'neto', 'nombre'));

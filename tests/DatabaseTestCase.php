@@ -4,6 +4,7 @@ namespace Tests;
 
 use App\Support\BaseDePruebas;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
 use PDOException;
 use RuntimeException;
@@ -55,6 +56,12 @@ abstract class DatabaseTestCase extends TestCase
             throw new RuntimeException("Pruebas detenidas: la conexión usa la base {$base}.");
         }
 
+        // migrate:fresh no borra las funciones, y la migración 000700 las mueve entre esquemas.
+        // Solo antes de la primera migración: este método se ejecuta en todas las pruebas.
+        if (! RefreshDatabaseState::$migrated) {
+            DB::unprepared('DROP SCHEMA IF EXISTS respaldo_public, bananos, laravel, public CASCADE; CREATE SCHEMA public;');
+        }
+
         $this->artisan('bananos:preparar-esquemas')->assertSuccessful();
     }
 
@@ -65,7 +72,7 @@ abstract class DatabaseTestCase extends TestCase
 
     protected function forzarTotales(): void
     {
-        DB::statement('SET CONSTRAINTS bananos.trg_detalle_recalcular IMMEDIATE');
-        DB::statement('SET CONSTRAINTS bananos.trg_detalle_recalcular DEFERRED');
+        DB::statement('SET CONSTRAINTS public.trg_detalle_recalcular IMMEDIATE');
+        DB::statement('SET CONSTRAINTS public.trg_detalle_recalcular DEFERRED');
     }
 }

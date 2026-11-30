@@ -17,7 +17,7 @@ class EsquemaTest extends DatabaseTestCase
 
     public function test_las_migraciones_crean_todos_los_objetos(): void
     {
-        $actual = EsquemaBase::actual(DB::connection());
+        $actual = EsquemaBase::actual(DB::connection(), 'public');
 
         $this->assertCount(21, $actual['tablas']);
         $this->assertCount(11, $actual['enums']);
@@ -33,7 +33,8 @@ class EsquemaTest extends DatabaseTestCase
             ->where('schemaname', $esquema)->orderBy('tablename')->pluck('tablename')->all();
 
         $this->assertSame(['cache', 'cache_locks', 'migrations', 'sessions'], $tablas('laravel'));
-        $this->assertSame([], $tablas('public'));
+        $this->assertCount(21, $tablas('public'));
+        $this->assertSame([], $tablas('bananos'));
     }
 
     public function test_todas_las_funciones_fijan_su_search_path(): void
@@ -41,7 +42,7 @@ class EsquemaTest extends DatabaseTestCase
         $sinFijar = DB::select(<<<'SQL'
             SELECT p.proname FROM pg_catalog.pg_proc p
               JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
-             WHERE n.nspname = 'bananos'
+             WHERE n.nspname = 'public'
                AND NOT COALESCE(p.proconfig::text LIKE '%search_path=%', FALSE)
             SQL);
 
@@ -53,24 +54,24 @@ class EsquemaTest extends DatabaseTestCase
         $pedido = $this->crearPedido();
         $producto = $this->crearProducto('8.00');
 
-        DB::statement('SET LOCAL search_path TO public');
+        DB::statement('SET LOCAL search_path TO laravel');
         DB::insert(
-            'INSERT INTO bananos.detalle_pedido (id_pedido, id_producto, cantidad) VALUES (?, ?, 2)',
+            'INSERT INTO public.detalle_pedido (id_pedido, id_producto, cantidad) VALUES (?, ?, 2)',
             [$pedido->id_pedido, $producto->id_producto],
         );
         $this->forzarTotales();
-        DB::statement('SET LOCAL search_path TO bananos, laravel');
+        DB::statement('SET LOCAL search_path TO public, laravel');
 
         $this->assertSame('16.00', $pedido->refresh()->total);
     }
 
     public function test_migrar_otra_vez_no_cambia_nada(): void
     {
-        $antes = EsquemaBase::actual(DB::connection());
+        $antes = EsquemaBase::actual(DB::connection(), 'public');
 
         $this->artisan('migrate', ['--force' => true])->assertSuccessful();
 
-        $this->assertEquals($antes, EsquemaBase::actual(DB::connection()));
+        $this->assertEquals($antes, EsquemaBase::actual(DB::connection(), 'public'));
     }
 
     public function test_el_login_usa_correo_y_rechaza_usuarios_inactivos(): void
@@ -88,14 +89,17 @@ class EsquemaTest extends DatabaseTestCase
 
     public function test_bloquea_las_contrasenas_de_ejemplo_sin_cambiar_las_demas(): void
     {
-        $deEjemplo = $this->crearUsuario();
-        $normal = $this->crearUsuario();
-        DB::table('usuario')->where('id_usuario', $deEjemplo->id_usuario)
-            ->update(['password_hash' => '$2a$10$REEMPLAZAR_HASH_BCRYPT']);
+        // Esa migración se ejecuta cuando las tablas todavía están en bananos.
+        DB::statement('CREATE TABLE bananos.usuario (id INT, password_hash VARCHAR(255))');
+        DB::table('bananos.usuario')->insert([
+            ['id' => 1, 'password_hash' => '$2a$10$REEMPLAZAR_HASH_BCRYPT'],
+            ['id' => 2, 'password_hash' => 'otro-hash'],
+        ]);
 
         (require database_path('migrations/2026_12_01_000500_lock_placeholder_passwords.php'))->up();
 
-        $this->assertFalse(Auth::attempt(['correo' => $deEjemplo->correo, 'password' => 'clave-de-prueba']));
-        $this->assertTrue(Auth::attempt(['correo' => $normal->correo, 'password' => 'clave-de-prueba']));
+        $hashes = DB::table('bananos.usuario')->orderBy('id')->pluck('password_hash')->all();
+        $this->assertStringStartsWith('$2y$', $hashes[0]);
+        $this->assertSame('otro-hash', $hashes[1]);
     }
 }
