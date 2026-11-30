@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Cliente;
 
 use App\DAO\Contracts\PedidoDAO;
+use App\DAO\Contracts\SedeDAO;
 use App\DAO\DTO\PasoPedido;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Operaciones\CancelarMiPedidoRequest;
+use App\Http\Requests\Operaciones\FiltroMisPedidosRequest;
 use App\Policies\PedidoPolicy;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -15,7 +17,25 @@ use Illuminate\Http\Request;
 /** C09 y C11: pedidos del cliente. Los de otra persona responden 404. */
 class PedidoController extends Controller
 {
-    public function __construct(private readonly PedidoDAO $pedidos) {}
+    public function __construct(
+        private readonly PedidoDAO $pedidos,
+        private readonly SedeDAO $sedes,
+    ) {}
+
+    public function index(FiltroMisPedidosRequest $request): View
+    {
+        $idUsuario = $request->user()->id_usuario;
+        $idSede = $request->idSede();
+        $pedidos = $idSede === null
+            ? $this->pedidos->historialDeUsuario($idUsuario, $request->rango())
+            : $this->pedidos->historialDeUsuarioEnSede($idUsuario, $idSede, $request->rango());
+
+        return view('cliente.pedidos.index', [
+            'pedidos' => $pedidos->withQueryString(),
+            'sedes' => $this->sedes->listar(),
+            'filtros' => $request->validated(),
+        ]);
+    }
 
     public function show(Request $request, int $idPedido): View
     {

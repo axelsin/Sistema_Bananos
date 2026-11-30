@@ -3,6 +3,7 @@
 use App\Http\Controllers\Cliente\NotificacionController;
 use App\Http\Controllers\Cliente\PedidoController as MisPedidosController;
 use App\Http\Controllers\Cocina\CocinaController;
+use App\Http\Controllers\Gestion\HistorialController;
 use App\Http\Controllers\Gestion\PedidoController as GestionPedidoController;
 use App\Http\Controllers\Pedido\EstadoPedidoController;
 use App\Http\Controllers\Reparto\RepartoController;
@@ -27,6 +28,11 @@ Route::middleware(['auth', 'activa'])->group(function (): void {
         Route::get('/reparto/lista', [RepartoController::class, 'lista'])->name('reparto.lista');
     });
 
+    // Va antes de gestion/pedidos/{idPedido}.
+    Route::get('/gestion/pedidos/historial', [HistorialController::class, 'index'])
+        ->middleware('rol:administrador')
+        ->name('gestion.pedidos.historial');
+
     Route::middleware('rol:caja,administrador')
         ->prefix('gestion/pedidos')
         ->name('gestion.pedidos.')
@@ -43,6 +49,7 @@ Route::middleware(['auth', 'activa'])->group(function (): void {
             ->name('pedidos.')
             ->controller(MisPedidosController::class)
             ->group(function () use ($id): void {
+                Route::get('/', 'index')->name('index');
                 Route::get('/{idPedido}', 'show')->where('idPedido', $id)->name('show');
                 Route::get('/{idPedido}/estado', 'estado')->where('idPedido', $id)->name('estado');
                 Route::post('/{idPedido}/cancelar', 'cancelar')->where('idPedido', $id)->name('cancelar');
