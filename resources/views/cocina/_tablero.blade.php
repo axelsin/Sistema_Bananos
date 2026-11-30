@@ -23,6 +23,7 @@
                     @if ($pedido->observaciones)
                         <p><strong>Nota del pedido:</strong> {{ $pedido->observaciones }}</p>
                     @endif
+                    <div class="acciones">@include('gestion._cambiar-estado')</div>
                 </article>
             @empty
                 <p>No hay pedidos.</p>
