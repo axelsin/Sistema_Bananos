@@ -24,10 +24,15 @@ final class PdfVista
         $pdf->setPaper('A4');
         $pdf->loadHtml(view($vista, $datos)->render(), 'UTF-8');
         $pdf->render();
+        $contenido = $pdf->output();
+
+        // Los objetos de dompdf se referencian entre sí: sin esto, cada PDF deja ocupados varios MB.
+        unset($pdf);
+        gc_collect_cycles();
 
         $archivo = Str::finish(preg_replace('/[^A-Za-z0-9_-]+/', '-', Str::ascii(Str::beforeLast($archivo, '.pdf'))), '.pdf');
 
-        return new Response($pdf->output(), 200, [
+        return new Response($contenido, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $archivo),
             'Cache-Control' => 'private, no-store',
