@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\TipoComprobante;
+use App\Models\Concerns\ManejaCentavos;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -12,6 +13,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Comprobante extends Model
 {
+    use ManejaCentavos;
+
+    /** Debe verse en la pantalla, en cada página del PDF y al inicio del QR. */
+    public const AVISO = 'DOCUMENTO ACADÉMICO – SIN VALIDEZ TRIBUTARIA';
+
     protected $table = 'comprobante';
 
     protected $primaryKey = 'id_comprobante';
@@ -30,6 +36,29 @@ class Comprobante extends Model
             'fecha_emision' => 'immutable_datetime',
             'fecha_anulacion' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * Separa el IGV (18 %) que ya está incluido en el total. Ejemplo: 29.00 = 24.58 + 4.42.
+     * Sumar 59 (la mitad de 118) redondea la base al céntimo más cercano.
+     *
+     * @return array{subtotal: string, igv: string, total: string}
+     */
+    public static function desglosar(string $total): array
+    {
+        $centavos = self::aCentavos($total);
+        $base = intdiv(abs($centavos) * 100 + 59, 118) * ($centavos < 0 ? -1 : 1);
+
+        return [
+            'subtotal' => self::aDecimal($base),
+            'igv' => self::aDecimal($centavos - $base),
+            'total' => self::aDecimal($centavos),
+        ];
+    }
+
+    public static function sumar(string ...$montos): string
+    {
+        return self::aDecimal(array_sum(array_map(self::aCentavos(...), $montos)));
     }
 
     /** @return BelongsTo<Pedido, $this> */
