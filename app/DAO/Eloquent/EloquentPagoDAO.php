@@ -267,6 +267,11 @@ class EloquentPagoDAO extends EloquentDAO implements PagoDAO
             'razon_social' => $tipo === TipoComprobante::Factura ? ($datos['razon_social'] ?? null) : null,
         ];
 
+        // Va primero: al cancelar un pedido, su pago en efectivo o con tarjeta sigue "pendiente".
+        if ($pedido->estado !== EstadoPedido::PendientePago) {
+            throw new ReglaNegocioException('Este pedido ya no está pendiente de pago.');
+        }
+
         $pago = Pago::where('id_pedido', $pedido->id_pedido)->lockForUpdate()->first();
         $anterior = $pago?->estado;
 
@@ -275,9 +280,6 @@ class EloquentPagoDAO extends EloquentDAO implements PagoDAO
             return $pago;
         }
 
-        if ($pedido->estado !== EstadoPedido::PendientePago) {
-            throw new ReglaNegocioException('Este pedido ya no está pendiente de pago.');
-        }
         if ($intento !== null) {
             $this->exigirIntento($pago, $intento);
         }

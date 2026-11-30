@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Billetera;
 use App\Enums\EstadoPago;
+use App\Enums\EstadoPedido;
 use App\Enums\MedioPago;
 use App\Enums\MetodoPago;
 use App\Enums\RolUsuario;
@@ -97,6 +98,19 @@ class Pago extends Model
     public function etiquetaMedio(): string
     {
         return $this->medio()?->etiqueta() ?? $this->metodo->etiqueta();
+    }
+
+    /**
+     * Al cancelar un pedido sin pagar, su pago no cambia de estado. Por eso se muestra la
+     * cancelación: "Pendiente" haría pensar que todavía se puede cobrar.
+     */
+    public static function etiquetaEstado(?self $pago, Pedido $pedido): string
+    {
+        if ($pedido->estado === EstadoPedido::Cancelado && $pago?->estado !== EstadoPago::Reembolsado) {
+            return 'Pedido cancelado';
+        }
+
+        return $pago?->estado->etiqueta() ?? 'Sin registrar';
     }
 
     /** Un pago en revisión con Yape o Plin no se cambia: el cliente quizá ya envió el dinero. */

@@ -221,6 +221,30 @@ class PagoDaoTest extends DatabaseTestCase
         }
     }
 
+    public function test_el_pago_de_un_pedido_cancelado_no_se_cobra_ni_cambia(): void
+    {
+        $pedido = $this->pedido();
+        $pago = $this->registrar($pedido, ['medio' => 'efectivo']);
+        $this->cambiarEstado($pedido, EstadoPedido::Cancelado);
+        $cobro = ['medio' => 'efectivo', 'tipo_comprobante' => 'boleta'];
+
+        foreach ([
+            // Son los mismos datos, pero el pedido ya no se puede pagar.
+            fn () => $this->registrar($pedido, ['medio' => 'efectivo']),
+            fn () => $this->dao()->registrarCobro($pedido->id_pedido, 1, $cobro, $this->cajero),
+            fn () => $this->dao()->confirmar($pago->id_pago, 1, null, $this->cajero),
+            fn () => $this->dao()->rechazar($pago->id_pago, 1, 'Pedido cancelado', $this->cajero),
+        ] as $operacion) {
+            $this->assertRegla('ya no está pendiente de pago', $operacion);
+        }
+
+        $this->assertSame([EstadoPago::Pendiente, 1], [$pago->refresh()->estado, $pago->intento]);
+        $this->assertSame(1, HistorialPago::count());
+        foreach ([[], ['estado' => 'pendiente'], ['estado' => 'sin_pago']] as $filtros) {
+            $this->assertCount(0, $this->dao()->listarParaCaja($this->cajero, $filtros));
+        }
+    }
+
     public function test_la_lista_incluye_los_pedidos_pendientes_sin_pago(): void
     {
         $sinPago = $this->pedido();
