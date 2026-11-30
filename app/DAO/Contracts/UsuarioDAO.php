@@ -3,6 +3,7 @@
 namespace App\DAO\Contracts;
 
 use App\Enums\RolUsuario;
+use App\Exceptions\Acceso\CorreoEnUsoException;
 use App\Models\Usuario;
 
 interface UsuarioDAO
@@ -25,4 +26,14 @@ interface UsuarioDAO
      * @param  array<string, mixed>  $datos
      */
     public function actualizar(int $idUsuario, array $datos): Usuario;
+
+    /**
+     * Crea un cliente y su dirección principal, o ninguno de los dos.
+     *
+     * @param  array<string, mixed>  $usuario
+     * @param  array<string, mixed>  $direccion
+     *
+     * @throws CorreoEnUsoException
+     */
+    public function registrarCliente(array $usuario, array $direccion): Usuario;
 }

@@ -17,6 +17,7 @@ trait CreaUsuariosEnMemoria
             'nombre' => 'Usuario de prueba',
             'correo' => 'prueba@bananos.pe',
             'telefono' => null,
+            'password_hash' => 'clave-de-prueba-1',
             'rol' => $rol,
             'id_sede' => $rol->requiereSede() ? 3 : null,
             'activo' => true,
