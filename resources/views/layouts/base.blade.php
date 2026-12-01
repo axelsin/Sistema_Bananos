@@ -7,6 +7,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@hasSection('titulo')@yield('titulo') | @endif{{ config('app.name') }}</title>
     <link rel="icon" href="{{ asset('favicon.ico') }}">
+    @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @endif
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
 <body class="@yield('clase')">
