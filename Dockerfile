@@ -1,10 +1,10 @@
-FROM php:8.3-apache
+FROM php:8.4-apache
 
-# Instalar dependencias del sistema y extensiones PHP necesarias
+# Instalar dependencias del sistema y extensiones PHP (incluyendo intl y exif)
 RUN apt-get update && apt-get install -y \
-    git unzip libpq-dev libpng-dev libjpeg-dev libfreetype6-dev libzip-dev nodejs npm \
+    git unzip libpq-dev libpng-dev libjpeg-dev libfreetype6-dev libzip-dev libicu-dev nodejs npm \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install pdo_pgsql pgsql gd zip bcmath \
+    && docker-php-ext-install pdo_pgsql pgsql gd zip bcmath intl exif \
     && a2enmod rewrite \
     && rm -rf /var/lib/apt/lists/*
 
@@ -19,15 +19,15 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /var/www/html
 COPY . .
 
-# Instalar dependencias y compilar frontend
-RUN composer install --no-dev --optimize-autoloader --no-interaction \
-    && npm ci \
-    && npm run build \
-    && rm -rf node_modules
+# 1. Instalar dependencias de PHP
+RUN composer install --no-dev --optimize-autoloader --no-interaction
+
+# 2. Compilar assets del frontend
+RUN npm ci && npm run build && rm -rf node_modules
 
 # Permisos de escritura para Laravel
 RUN chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R 775 storage bootstrap/cache
 
-# Ejecutar migraciones al arrancar y levantar Apache (Render usa el puerto 10000 por defecto)
+# Ejecutar migraciones al arrancar y levantar Apache
 CMD php artisan migrate --force && apache2-foreground
