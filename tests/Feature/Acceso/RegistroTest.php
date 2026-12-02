@@ -32,7 +32,7 @@ class RegistroTest extends TestCase
             'celular' => '987654321',
             'direccion' => 'Calle de prueba 123',
             'distrito' => 'Lince',
-            'referencia' => '',
+            'referencia' => 'Frente al parque',
             'password' => 'clave-segura-1',
         ];
 
@@ -51,11 +51,12 @@ class RegistroTest extends TestCase
                     'telefono' => '987654321',
                     'password_hash' => 'clave-segura-1',
                 ],
-                ['direccion' => 'Calle de prueba 123', 'distrito' => 'Lince', 'referencia' => null],
+                ['direccion' => 'Calle de prueba 123', 'distrito' => 'Lince', 'referencia' => 'Frente al parque'],
             )->andReturn($cliente);
         });
 
         $this->post('/registro', $this->formulario([
+            'celular' => '+51 987654321',
             'rol' => 'administrador', 'activo' => '0', 'id_sede' => '1', 'id_usuario' => '9', 'principal' => '0',
         ]))->assertRedirect(route('inicio'));
 
@@ -76,6 +77,7 @@ class RegistroTest extends TestCase
             'celular con letras' => ['celular', '98765432a'],
             'sin dirección' => ['direccion', ''],
             'sin distrito' => ['distrito', ''],
+            'sin referencia' => ['referencia', ''],
             'referencia larga' => ['referencia', str_repeat('a', 151)],
             'clave corta' => ['password', 'abc1234'],
             'clave sin números' => ['password', 'solamenteletras'],

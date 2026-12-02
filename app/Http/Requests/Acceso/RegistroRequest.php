@@ -7,7 +7,19 @@ use Illuminate\Foundation\Http\FormRequest;
 /** El rol, la sede y "activo" no tienen reglas: si alguien los envía, se ignoran. */
 class RegistroRequest extends FormRequest
 {
-    use ReglasDeUsuario;
+    use ReglasDeUsuario {
+        prepareForValidation as prepararCorreo;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->prepararCorreo();
+
+        if (is_string($this->celular)) {
+            $sinPrefijo = preg_replace('/^\s*\+51\s*/', '', $this->celular) ?? $this->celular;
+            $this->merge(['celular' => preg_replace('/\s+/', '', $sinPrefijo)]);
+        }
+    }
 
     /** @return array<string, mixed> */
     public function rules(): array
@@ -18,7 +30,7 @@ class RegistroRequest extends FormRequest
             'celular' => ['bail', 'required', 'string', 'regex:/^9\d{8}$/D'],
             'direccion' => ['bail', 'required', 'string', 'max:150'],
             'distrito' => ['bail', 'required', 'string', 'max:60'],
-            'referencia' => ['bail', 'nullable', 'string', 'max:150'],
+            'referencia' => ['bail', 'required', 'string', 'max:150'],
             'password' => ['required', ...$this->reglasContrasena()],
         ];
     }
